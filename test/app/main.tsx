@@ -11,7 +11,8 @@ import {
 } from "test-router"; // see vite.config.ts
 import { useScrollManager } from "react-router-scroll-manager";
 
-// The tests choose the setup: "window", "data-router" or "container".
+// The tests choose the setup: "window", "data-router", "container" or
+// "late-container", where the container appears after a loading screen.
 const setup = sessionStorage.getItem("setup") ?? "window";
 
 function Nav() {
@@ -39,13 +40,17 @@ function TallPage({ title }: { title: string }) {
   );
 }
 
-function LatePage() {
+function useLoaded(delay: number) {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setLoaded(true), 600);
+    const timer = setTimeout(() => setLoaded(true), delay);
     return () => clearTimeout(timer);
-  }, []);
-  return loaded ? <TallPage title="Late" /> : <h1>Loading</h1>;
+  }, [delay]);
+  return loaded;
+}
+
+function LatePage() {
+  return useLoaded(600) ? <TallPage title="Late" /> : <h1>Loading</h1>;
 }
 
 const routes = [
@@ -71,8 +76,12 @@ function App() {
 
 function Layout() {
   const mainRef = useRef<HTMLElement>(null);
-  const isContainer = setup === "container";
+  const isContainer = setup.endsWith("container");
+  const loaded = useLoaded(100);
   useScrollManager(isContainer ? mainRef : undefined);
+
+  if (setup === "late-container" && !loaded) return <p>Loading app</p>;
+
   return (
     <>
       <Nav />

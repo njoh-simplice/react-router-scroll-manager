@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-for (const setup of ["window", "data-router", "container"]) {
+for (const setup of ["window", "data-router", "container", "late-container"]) {
   test.describe(setup, () => {
     const errors: string[] = [];
 
@@ -18,7 +18,7 @@ for (const setup of ["window", "data-router", "container"]) {
     test.afterEach(() => expect(errors).toEqual([]));
 
     const scroller = (page: Page) =>
-      page.locator(setup === "container" ? "main" : "html");
+      page.locator(setup.endsWith("container") ? "main" : "html");
 
     async function scrollTo(page: Page, top: number) {
       await scroller(page).evaluate(
@@ -72,6 +72,14 @@ for (const setup of ["window", "data-router", "container"]) {
       await expectScroll(page, 1500);
     });
 
+    test("restores the position after a full page load", async ({ page }) => {
+      await scrollTo(page, 1500);
+      await page.goto("/about");
+      await expect(heading(page, "About")).toBeAttached();
+      await page.goBack();
+      await expectScroll(page, 1500);
+    });
+
     test("starts at the top when the URL is opened again", async ({ page }) => {
       await scrollTo(page, 1500);
       await page.goto("/about");
@@ -119,6 +127,17 @@ for (const setup of ["window", "data-router", "container"]) {
       await open(page, "About");
       await page.goBack();
       await expectScroll(page, 1500);
+    });
+
+    test("works without scrollTo, which jsdom lacks", async ({ page }) => {
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(Element.prototype, "scrollTo");
+        Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+      });
+      await page.reload();
+      await expect(heading(page, "Home")).toBeAttached();
+      await open(page, "Section", "About");
+      await open(page, "Home");
     });
   });
 }
