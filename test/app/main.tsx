@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -20,7 +20,7 @@ function Nav() {
     <nav>
       <Link to="/">Home</Link> <Link to="/about">About</Link>{" "}
       <Link to="/short">Short</Link> <Link to="/late">Late</Link>{" "}
-      <Link to="/about#section">Section</Link>{" "}
+      <Link to="/lazy">Lazy</Link> <Link to="/about#section">Section</Link>{" "}
       <Link to="/late#section">Late section</Link>{" "}
       <Link to="?tab=2" state={{ preserveScroll: true }}>
         Tab 2
@@ -53,11 +53,17 @@ function LatePage() {
   return useLoaded(600) ? <TallPage title="Late" /> : <h1>Loading</h1>;
 }
 
+const LazyPage = lazy(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return { default: () => <TallPage title="Lazy" /> };
+});
+
 const routes = [
   { path: "/", element: <TallPage title="Home" /> },
   { path: "/about", element: <TallPage title="About" /> },
   { path: "/short", element: <h1>Short</h1> },
   { path: "/late", element: <LatePage /> },
+  { path: "/lazy", element: <LazyPage /> },
 ];
 
 function App() {
@@ -97,16 +103,19 @@ function Layout() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {setup === "window" ? (
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    ) : (
-      <RouterProvider
-        router={createBrowserRouter([
-          { element: <Layout />, children: routes },
-        ])}
-      />
-    )}
+    {/* Above the hook on purpose: React hides the whole app while it waits. */}
+    <Suspense fallback={<p>Loading page</p>}>
+      {setup === "window" ? (
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      ) : (
+        <RouterProvider
+          router={createBrowserRouter([
+            { element: <Layout />, children: routes },
+          ])}
+        />
+      )}
+    </Suspense>
   </StrictMode>,
 );

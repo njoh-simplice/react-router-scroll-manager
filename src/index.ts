@@ -33,7 +33,7 @@ export function useScrollManager(
 
   const { key, pathname, search, hash } = location;
   const entryId = `${key}|${pathname}${search}${hash}`;
-  const entryIdRef = useRef(entryId);
+  const entryIdRef = useRef<string | null>(entryId);
 
   // Record positions while scrolling. Reading them after a navigation is too
   // late: the new page is already rendered and may be shorter.
@@ -50,8 +50,9 @@ export function useScrollManager(
       "scroll",
       ({ target }) => {
         const scroller = getScroller(containerRef);
-        if (target === (containerRef ? scroller : document)) {
-          positions.set(entryIdRef.current, scroller.scrollTop);
+        const currentId = entryIdRef.current;
+        if (currentId && target === (containerRef ? scroller : document)) {
+          positions.set(currentId, scroller.scrollTop);
         }
       },
       { capture: true, passive: true, signal },
@@ -65,10 +66,18 @@ export function useScrollManager(
     };
   }, [containerRef]);
 
-  // Layout effect: runs before the browser paints, so there is no visible jump.
+  // While a <Suspense> above the hook shows its fallback, React hides the page
+  // and runs this cleanup. The hidden page is shorter, so the browser scrolls up:
+  // don't record that as the user's position.
   useIsomorphicLayoutEffect(() => {
     entryIdRef.current = entryId;
+    return () => {
+      entryIdRef.current = null;
+    };
+  }, [entryId]);
 
+  // Layout effect: runs before the browser paints, so there is no visible jump.
+  useIsomorphicLayoutEffect(() => {
     // React Router gives the first entry of every visit the key "default".
     // On a fresh visit (not a reload or Back), drop the old visit's position.
     if (isFreshVisit) positions.delete(entryId);

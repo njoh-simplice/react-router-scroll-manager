@@ -97,6 +97,14 @@ for (const setup of ["window", "data-router", "container", "late-container"]) {
       await expectScroll(page, 2500);
     });
 
+    test("restores the position after a lazy page", async ({ page }) => {
+      await scrollTo(page, 1500);
+      await open(page, "Lazy");
+      await expectScroll(page, 0);
+      await page.goBack();
+      await expectScroll(page, 1500);
+    });
+
     test("stops waiting when the user interacts", async ({ page }) => {
       await open(page, "Late");
       await scrollTo(page, 2500);

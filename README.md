@@ -86,6 +86,26 @@ navigate("?tab=2", { state: { preserveScroll: true } });
 - It is safe to import on the server, but it can only restore the position after your JavaScript has loaded. For server-rendered apps, prefer `<ScrollRestoration />`.
 - One scrolling area per app is supported.
 
+## Troubleshooting
+
+### `useLocation() may be used only in the context of a <Router> component`
+
+This error breaks the whole app. It has two common causes:
+
+- **The hook is called outside the router.** Call it in a component rendered inside `<BrowserRouter>`, not in the one that renders `<BrowserRouter>`. With `createBrowserRouter`, call it in your root layout.
+- **Two versions of React Router are installed.** This happens, for example, when `react-router` 8 is added to a project that uses `react-router-dom` 7. Check with:
+
+  ```sh
+  npm ls react-router
+  ```
+
+  If you see two versions, install `react-router` in the same version as your `react-router-dom`, for example `npm install react-router@7.18.8`.
+
+### The position is not restored
+
+- If an element scrolls instead of the window, [pass its ref](#when-an-element-scrolls-instead-of-the-window).
+- If the window scrolls, call the hook without a ref.
+
 ## Contributing
 
 ```sh
