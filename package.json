@@ -1,6 +1,6 @@
 {
   "name": "react-router-scroll-manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One hook that makes scrolling in React Router apps behave like a normal website: top on new pages, restored on Back, Forward and reload.",
   "keywords": [
     "react",
